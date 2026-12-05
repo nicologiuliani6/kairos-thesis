@@ -2451,13 +2451,28 @@ Un vincolo di realizzazione merita di essere detto, perché non è accidentale: 
 passo indietro avviene dentro il ciclo dell'interprete e non nello strato che
 parla il protocollo. Il puntatore all'istruzione corrente vive nel primo, e
 modificare lo store dal secondo lo lascerebbe fermo dov'era, con posizione e
-memoria che raccontano due storie diverse. Attraversare il confine di una
-chiamata è il caso che resta fuori: risalire dall'inizio di una procedura al
-chiamante richiede di ricostruire il record di attivazione, che non è parte
-dello store ma della macchina che lo esegue. Dentro un ramo di un
-$\mathtt{par}$ in corso non si torna indietro: lo scambio su un canale ha un
-inverso che richiede il partner, e il $\mathtt{par}$ si disfa solo per intero.
-Per la stessa ragione il passo indietro non è disponibile quando ci si è
+memoria che raccontano due storie diverse. Per la stessa ragione il debugger
+tiene, oltre alla traccia, il punto di chiamata: un passo indietro dall'inizio di
+una procedura risale alla riga della $\mathtt{call}$ nel chiamante.
+
+\medskip
+\noindent
+Con un $\mathtt{par}$ in corso l'editor vede un thread per ogni ramo, ciascuno
+con la sua posizione e la sua traccia, e ogni ramo si fa avanzare o
+indietreggiare da solo. L'unico punto in cui i rami si toccano è il rendez-vous,
+e il debugger lo tratta come un solo passo: un ramo che arriva a un
+$\mathtt{ssend}$ o a un $\mathtt{srecv}$ aspetta il partner, e disfare lo scambio
+lo disfa da entrambe le parti, restituendo il valore a chi l'ha mandato. Se il
+partner è già andato oltre, il passo indietro è rifiutato e il debugger dice
+quale azione dell'altro ramo va disfatta prima. In alternativa si può chiedere
+di disfare \emph{causalmente} un'azione scelta sul sorgente: il debugger calcola
+quali azioni ne dipendono (i passi successivi dello stesso ramo, i partner dei
+rendez-vous, i rami dei $\mathtt{par}$ aperti nel frattempo), le mostra, e dopo
+la conferma le disfa in un ordine che rispetta le dipendenze, lasciando intatti
+i rami che con quell'azione non hanno comunicato. È la reversibilità
+causalmente consistente di \S\ref{sec:back} resa operativa nello strumento; che
+l'ordine scelto sia sempre corretto è verificato dai test del debugger, non
+dimostrato. Il passo indietro resta invece non disponibile quando ci si è
 fermati dentro un $\mathtt{uncall}$ in corso: lì si sta già eseguendo
 un'inversione, e la si completa andando avanti.
 

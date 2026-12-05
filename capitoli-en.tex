@@ -2441,15 +2441,30 @@ One implementation constraint deserves mention, because it is not accidental: th
 step back takes place inside the interpreter loop and not in the layer that
 speaks the protocol. The pointer to the current instruction lives in the former, and
 modifying the store from the latter would leave it where it was, with position and
-memory telling two different stories. Crossing the boundary of a
-call is the case that remains out of scope: going up from the beginning of a procedure to the
-caller requires reconstructing the activation record, which is not part of
-the store but of the machine that executes it. One cannot step back inside a branch of a
-running $\mathtt{par}$: an exchange on a channel has an
-inverse that requires the partner, and the $\mathtt{par}$ is undone only as a whole.
-For the same reason the step back is not available when execution has stopped
-inside an $\mathtt{uncall}$ in progress: there an inversion is already being executed,
-and it is completed by going forward.
+memory telling two different stories. For the same reason the debugger keeps,
+besides the trace, the call site: a step back from the beginning of a procedure
+goes up to the line of the $\mathtt{call}$ in the caller.
+
+\medskip
+\noindent
+With a $\mathtt{par}$ running, the editor sees one thread per branch, each with its
+own position and trace, and each branch can be moved forward or backward on its
+own. The only point where branches touch is the rendez-vous, and the debugger
+treats it as a single step: a branch that reaches an $\mathtt{ssend}$ or an
+$\mathtt{srecv}$ waits for its partner, and undoing the exchange undoes it on both
+sides, giving the value back to the sender. If the partner has already moved on,
+the step back is refused and the debugger says which action of the other branch
+must be undone first. Alternatively, one can ask to undo \emph{causally} an
+action chosen on the source: the debugger computes the actions that depend on it
+(the later steps of the same branch, the partners of the rendez-vous, the branches
+of the $\mathtt{par}$ opened in the meantime), shows them, and after confirmation
+undoes them in an order that respects the dependencies, leaving untouched the
+branches that did not communicate with that action. This is the causal-consistent
+reversibility of \S\ref{sec:back} made operational in the tool; that the chosen
+order is always correct is checked by the debugger's tests, not proved. The step
+back remains unavailable when execution has stopped inside an
+$\mathtt{uncall}$ in progress: there an inversion is already being executed, and
+it is completed by going forward.
 
 % ======================================================================
 \chapter{Related work}

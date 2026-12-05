@@ -210,8 +210,9 @@ versione a linguaggio di programmazione della stessa idea.
 Kairos adotta però una strada più restrittiva, e per questo più semplice: rami
 paralleli lavorano su porzioni \emph{disgiunte} dello store e interagiscono
 soltanto per comunicazione sincrona. Non c'è memoria condivisa, quindi non c'è
-dipendenza causale da tracciare fra passi che non comunicano, e la consistenza
-causale si riduce alla confluenza dimostrata in \S\ref{sec:par-conf}. Il prezzo
+dipendenza causale da tracciare fra passi che non comunicano, e ci si aspetta che la
+consistenza causale si riduca alla confluenza dimostrata in \S\ref{sec:par-conf}
+(il \cref{chap:conclusioni} spiega perché, e nota che non è dimostrato). Il prezzo
 è che alcuni schemi di programmazione a memoria condivisa non sono esprimibili;
 il guadagno è che un programma che rispetta la disgiunzione non ha corse
 critiche.
@@ -1525,8 +1526,8 @@ Il $\mathtt{par}$ si inverte ramo per ramo, e $\mathtt{ssend}$ e
 $\mathtt{srecv}$ sono l'una l'inversa dell'altra senza comandi ausiliari:
 rovesciando l'ordine dei comandi in ciascun ramo si rovescia la successione
 degli appuntamenti, e i due estremi di ciascuno restano l'uno di fronte
-all'altro (la dimostrazione è più sotto). L'argomento usa un'ipotesi: che i
-titolari di ogni canale siano fissati dal testo del programma. Se un canale
+all'altro (la dimostrazione è più sotto). Leggerlo dal solo testo richiede
+un'ipotesi: che i titolari di ogni canale siano fissati dal testo del programma. Se un canale
 viaggia \emph{dentro} un messaggio, come in $\mathtt{ssend}(\langle x,
 \mathit{ch}_2\rangle, \mathit{ch}_1)$, chi lo riceve lo usa sotto un altro nome,
 e il nome da solo non dice più quale canale designi. L'implementazione
@@ -1574,24 +1575,38 @@ un'attesa, non una scelta fra due regole.
     si prenda lo stesso ramo e si ripetano le stesse iterazioni.
   \item \textbf{Parallelo.} Ogni passo di una derivazione di
     $\mathtt{par}\ c_1\ \mathtt{and}\ c_2\ \mathtt{rap}$ avanza un solo ramo
-    oppure, con \textsc{Par-Comm}, entrambi insieme. Un passo locale si inverte
-    per ipotesi induttiva, indipendentemente dall'altro ramo, perché i rami
-    toccano variabili disgiunte. Un passo \textsc{Par-Comm} si inverte con lo
+    oppure, con \textsc{Par-Comm}, entrambi insieme. La derivazione si ripercorre
+    al contrario, dall'ultimo passo al primo. Un passo locale di un ramo si inverte
+    per ipotesi induttiva, partendo esattamente dallo store che quel passo ha
+    prodotto: in quel momento l'altro ramo è dove era quando il passo è avvenuto,
+    quindi non può interferire, e questo non dipende dal fatto che i rami tocchino
+    variabili disgiunte. Un passo \textsc{Par-Comm} si inverte con lo
     stesso \textsc{Par-Comm} a ruoli scambiati: lo stato che produce soddisfa
     esattamente le premesse del rendez-vous opposto, che riporta a $\sigma$.
+    La disgiunzione serve a qualcosa di più forte, la confluenza di
+    \S\ref{sec:par-conf}: che \emph{qualsiasi} ordine dei passi all'indietro, non
+    solo quello speculare, riporti a $\sigma$.
 \end{itemize}
 
 \noindent
-Resta da vedere perché l'esecuzione all'indietro accoppi sempre gli
-appuntamenti giusti. È il vincolo di sessione binaria: un canale ha due soli
+Resta da vedere perché l'esecuzione all'indietro accoppi gli appuntamenti
+giusti. Vanno tenute distinte due cose. Tornare a $\sigma$ non richiede ipotesi
+sui titolari: nella derivazione ripercorsa al contrario, ogni rendez-vous è
+disfatto dagli stessi due rami che lo avevano compiuto, sotto qualunque nome
+tenessero il canale in quel momento, anche se nel frattempo il canale aveva
+cambiato titolare. Il vincolo di sessione binaria serve a qualcosa di più forte:
+che l'esecuzione all'indietro non abbia scelte da fare. Un canale ha due soli
 titolari, quindi ogni $\mathtt{srecv}$ ha un solo $\mathtt{ssend}$ possibile, in
-avanti come all'indietro, e non c'è un terzo ramo con cui sbagliare. Serve però
-che i titolari siano quelli scritti nel testo: se un canale viaggia dentro un
-messaggio, li acquisisce a tempo di esecuzione, ed è il caso escluso sopra.
+avanti come all'indietro, e non c'è un terzo ramo con cui sbagliare. Per questo
+serve che i titolari siano quelli scritti nel testo: se un canale viaggia dentro
+un messaggio, li acquisisce a tempo di esecuzione, ed è il caso escluso sopra.
 
-In tutti i casi la storia dell'esecuzione non va registrata: la evitano la
-doppia guardia per \texttt{if}/\texttt{from}, la disgiunzione delle variabili
-per i rami di \texttt{par}, la sessione binaria per i canali.
+In tutti i casi la storia dell'esecuzione non va registrata. Che esista
+un'esecuzione all'indietro che porta a $\sigma$ segue dalla doppia guardia per
+\texttt{if}/\texttt{from} e dal ripercorrere al contrario ciascun ramo, con i suoi
+rendez-vous, per \texttt{par}. Che \emph{ogni} esecuzione all'indietro ci porti,
+così che nemmeno lo scheduler debba ricordare la storia, lo danno la disgiunzione
+delle variabili per i rami di \texttt{par} e la sessione binaria per i canali.
 
 \medskip
 \noindent

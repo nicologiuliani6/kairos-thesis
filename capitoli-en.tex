@@ -208,7 +208,8 @@ Kairos, however, takes a more restrictive, and therefore simpler, route: paralle
 branches work on \emph{disjoint} portions of the store and interact
 only through synchronous communication. There is no shared memory, hence there is no
 causal dependency to track between steps that do not communicate, and causal consistency
-reduces to the confluence proved in \S\ref{sec:par-conf}. The price
+is expected to reduce to the confluence proved in \S\ref{sec:par-conf}
+(\cref{chap:conclusioni} explains why, and notes that this is not proved). The price
 is that some shared-memory programming schemes are not expressible;
 the gain is that a program that respects disjointness has no races.
 
@@ -1518,8 +1519,8 @@ The $\mathtt{par}$ is inverted branch by branch, and $\mathtt{ssend}$ and
 $\mathtt{srecv}$ are the inverse of one another without any auxiliary commands:
 reversing the order of the commands in each branch reverses the sequence
 of rendez-vous, and the two ends of each one remain facing
-each other (the proof is below). The argument relies on an assumption: that the
-holders of every channel are fixed by the program text. If a channel
+each other (the proof is below). Reading this off the text alone relies on an
+assumption: that the holders of every channel are fixed by the program text. If a channel
 travels \emph{inside} a message, as in $\mathtt{ssend}(\langle x,
 \mathit{ch}_2\rangle, \mathit{ch}_1)$, whoever receives it uses it under another name,
 and the name alone no longer says which channel it designates. The
@@ -1567,24 +1568,39 @@ a wait, not a choice between two rules.
     the same branch is taken and the same iterations are repeated.
   \item \textbf{Parallel.} Every step of a derivation of
     $\mathtt{par}\ c_1\ \mathtt{and}\ c_2\ \mathtt{rap}$ advances a single branch
-    or, with \textsc{Par-Comm}, both together. A local step is inverted
-    by the induction hypothesis, independently of the other branch, because the branches
-    touch disjoint variables. A \textsc{Par-Comm} step is inverted with the
+    or, with \textsc{Par-Comm}, both together. The derivation is replayed in
+    reverse, from the last step to the first. A local step of a branch is inverted
+    by the induction hypothesis, starting from exactly the store that step produced:
+    at that moment the other branch is where it was when the step was taken, so it
+    cannot interfere, and this does not depend on the branches touching disjoint
+    variables. A \textsc{Par-Comm} step is inverted with the
     same \textsc{Par-Comm} with the roles swapped: the state it produces satisfies
     exactly the premises of the opposite rendez-vous, which leads back to $\sigma$.
+    Disjointness serves something stronger, the confluence of
+    \S\ref{sec:par-conf}: that \emph{any} order of the backward steps, not only the
+    mirror one, leads back to $\sigma$.
 \end{itemize}
 
 \noindent
-It remains to see why backward execution always pairs the right
-rendez-vous. This is the binary session constraint: a channel has only two
-holders, so every $\mathtt{srecv}$ has only one possible $\mathtt{ssend}$, both
-forward and backward, and there is no third branch with which to go wrong. It is
-required, however, that the holders be those written in the text: if a channel travels inside a
-message, it acquires them at run time, and this is the case excluded above.
+It remains to see why backward execution pairs the right rendez-vous. Two
+things must be kept apart. Returning to $\sigma$ needs no assumption on the
+holders: in the derivation replayed in reverse, every rendez-vous is undone by the
+same two branches that performed it, under whatever names they held the channel
+at that moment, even if the channel had changed holder in the meantime. The binary
+session constraint serves something stronger: that backward execution has no
+choices to make. A channel has only two holders, so every $\mathtt{srecv}$ has only
+one possible $\mathtt{ssend}$, both forward and backward, and there is no third
+branch with which to go wrong. For this it is required that the holders be those
+written in the text: if a channel travels inside a message, it acquires them at run
+time, and this is the case excluded above.
 
-In all cases the execution history need not be recorded: it is avoided by the
-double guard for \texttt{if}/\texttt{from}, by the disjointness of variables
-for the branches of \texttt{par}, and by the binary session for channels.
+In all cases the execution history need not be recorded. That a backward execution
+leading to $\sigma$ exists follows from the double guard for
+\texttt{if}/\texttt{from} and from replaying each branch in reverse for
+\texttt{par} and its rendez-vous. That \emph{every} backward execution leads there,
+so that the scheduler needs no history either, is given by the disjointness of
+variables for the branches of \texttt{par} and by the binary session for
+channels.
 
 \medskip
 \noindent
